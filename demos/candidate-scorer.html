@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>候选人面试评分对比器（离线网页版）</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#111827;--muted:#64748b;--accent:#1e3a8a;--ok:#059669;--warn:#d97706;--bad:#dc2626;--line:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+header{background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+header h1{margin:0;font-size:19px}
+header small{color:#bfdbfe;font-size:12px}
+.wrap{max-width:1240px;margin:20px auto;padding:0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}
+h2{margin:0 0 12px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;font-family:inherit}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button{padding:8px 14px;border:0;border-radius:8px;font-weight:600;font-size:13px;cursor:pointer}
+.bp{background:var(--accent);color:#fff}
+.bs{background:#f1f5f9;color:#1e293b;border:1px solid #cbd5e1}
+.bd{background:#fee2e2;color:#b91c1c}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:center}
+th{background:#eef2ff;color:var(--accent);font-weight:700}
+td.left{text-align:left}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.b-ok{background:#d1fae5;color:#065f46}
+.b-warn{background:#fef3c7;color:#92400e}
+.b-bad{background:#fee2e2;color:#991b1b}
+.bar{height:8px;background:#e2e8f0;border-radius:999px;overflow:hidden;min-width:80px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#2563eb,#10b981)}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+@media print{header,.form-card,.actions,.no-print{display:none!important}body{background:#fff}.card{border:0;padding:0}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>候选人面试评分对比器（离线网页版）</h1><small>支持权重自定义 · 自动加权排名 · 本地自动保存 · 导出 CSV 与打印报告</small></div>
+  <div class="btns" style="margin:0">
+    <button class="bs" onclick="exportCsv()">导出 CSV</button>
+    <button class="bp" onclick="window.print()">打印对比报告</button>
+  </div>
+</header>
+<div class="wrap">
+  <div class="card form-card">
+    <h2>一、评分维度权重（合计自动归一化，默认 100%）</h2>
+    <div class="grid">
+      <div><label>专业能力权重</label><input id="w0" type="number" min="0" value="35" onchange="render()"></div>
+      <div><label>项目成果与实操</label><input id="w1" type="number" min="0" value="25" onchange="render()"></div>
+      <div><label>沟通与协作</label><input id="w2" type="number" min="0" value="15" onchange="render()"></div>
+      <div><label>学习与自驱力</label><input id="w3" type="number" min="0" value="15" onchange="render()"></div>
+      <div><label>文化与稳定性</label><input id="w4" type="number" min="0" value="10" onchange="render()"></div>
+    </div>
+  </div>
+
+  <div class="card form-card">
+    <h2>二、录入候选人面试评分（各项 1–5 分）</h2>
+    <div class="grid">
+      <div><label>姓名</label><input id="cName" placeholder="例如：李明"></div>
+      <div><label>应聘岗位</label><input id="cRole" placeholder="例如：内容运营"></div>
+      <div><label>期望薪资</label><input id="cSalary" placeholder="例如：11K"></div>
+      <div><label>专业能力 (1-5)</label><input id="s0" type="number" min="1" max="5" step="0.5" value="4"></div>
+      <div><label>项目成果 (1-5)</label><input id="s1" type="number" min="1" max="5" step="0.5" value="4"></div>
+      <div><label>沟通协作 (1-5)</label><input id="s2" type="number" min="1" max="5" step="0.5" value="4"></div>
+      <div><label>学习自驱 (1-5)</label><input id="s3" type="number" min="1" max="5" step="0.5" value="4"></div>
+      <div><label>文化稳定 (1-5)</label><input id="s4" type="number" min="1" max="5" step="0.5" value="4"></div>
+    </div>
+    <div style="margin-top:10px"><label>面试官核心评价与风险备注</label><input id="cNote" placeholder="例如：数据拆解很细，预计两周可到岗；薪资略超预算 1K"></div>
+    <div class="btns">
+      <button class="bp" onclick="addCand()">添加候选人</button>
+      <button class="bs" onclick="resetDemo()">恢复示例数据</button>
+      <button class="bd" onclick="clearAll()">清空列表</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>三、候选人综合评分排名表</h2>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr><th>排名</th><th>姓名</th><th>应聘岗位</th><th>期望薪资</th><th>专业</th><th>成果</th><th>沟通</th><th>学习</th><th>文化</th><th>加权总分(100)</th><th>评分条</th><th>建议结论</th><th class="left">备注</th><th class="no-print">操作</th></tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="note" id="summary"></div>
+  </div>
+</div>
+<script>
+const KEY = "hr_scorer_2027_v1";
+const DEMO = [
+  { name:"林晓雨", role:"内容运营", salary:"10.5K", scores:[4.5,4.5,4,4.5,4], note:"小红书从0起号案例扎实，数据意识强，两周到岗" },
+  { name:"周子轩", role:"内容运营", salary:"12K", scores:[4,3.5,4.5,4,3.5], note:"表达能力佳，但缺少独立数据复盘经历，薪资偏高" },
+  { name:"陈思敏", role:"内容运营", salary:"9K", scores:[3.5,3,3.5,4,4.5], note:"基础扎实稳定，性价比高，可作为备选培养" }
+];
+let items = JSON.parse(localStorage.getItem(KEY) || "null") || DEMO.slice();
+
+function getWeights(){
+  const raw = [0,1,2,3,4].map(i => Math.max(0, Number(document.getElementById("w"+i).value) || 0));
+  const sum = raw.reduce((a,b)=>a+b,0) || 1;
+  return raw.map(x => x / sum);
+}
+function calcTotal(scores, ws){
+  return Math.round(scores.reduce((acc, s, i) => acc + (s / 5) * ws[i] * 100, 0) * 10) / 10;
+}
+function verdict(score){
+  if (score >= 82) return { txt:"强烈推荐录用", cls:"b-ok" };
+  if (score >= 70) return { txt:"推荐/进入复试", cls:"b-warn" };
+  return { txt:"暂不建议", cls:"b-bad" };
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(items)); }
+function addCand(){
+  const name = document.getElementById("cName").value.trim();
+  if (!name) return alert("请输入候选人姓名");
+  const scores = [0,1,2,3,4].map(i => Math.min(5, Math.max(1, Number(document.getElementById("s"+i).value) || 3)));
+  items.push({
+    name,
+    role: document.getElementById("cRole").value.trim() || "未填",
+    salary: document.getElementById("cSalary").value.trim() || "面议",
+    scores,
+    note: document.getElementById("cNote").value.trim()
+  });
+  document.getElementById("cName").value = "";
+  document.getElementById("cNote").value = "";
+  save(); render();
+}
+function delCand(idx){ items.splice(idx, 1); save(); render(); }
+function resetDemo(){ items = DEMO.slice(); save(); render(); }
+function clearAll(){ if(confirm("确认清空全部候选人记录？")){ items=[]; save(); render(); } }
+
+function render(){
+  const ws = getWeights();
+  const ranked = items.map((it, idx) => ({ ...it, idx, total: calcTotal(it.scores, ws) }))
+    .sort((a,b) => b.total - a.total);
+  const tb = document.getElementById("tbody");
+  tb.innerHTML = "";
+  ranked.forEach((r, i) => {
+    const v = verdict(r.total);
+    const tr = document.createElement("tr");
+    tr.innerHTML = "<td><b>#" + (i+1) + "</b></td>"
+      + "<td><b>" + esc(r.name) + "</b></td>"
+      + "<td>" + esc(r.role) + "</td>"
+      + "<td>" + esc(r.salary) + "</td>"
+      + r.scores.map(x => "<td>" + x + "</td>").join("")
+      + "<td><b>" + r.total.toFixed(1) + "</b></td>"
+      + "<td><div class='bar'><i style='width:" + r.total + "%'></i></div></td>"
+      + "<td><span class='badge " + v.cls + "'>" + v.txt + "</span></td>"
+      + "<td class='left'>" + esc(r.note) + "</td>"
+      + "<td class='no-print'><button class='bd' style='padding:4px 8px;font-size:11px' onclick='delCand(" + r.idx + ")'>删除</button></td>";
+    tb.appendChild(tr);
+  });
+  const best = ranked[0];
+  document.getElementById("summary").textContent = best
+    ? "共评估 " + ranked.length + " 位候选人 · 当前最高分：" + best.name + "（" + best.total.toFixed(1) + " 分）· 权重规则：>=82 强烈推荐，70-81.9 进入复试/备选，<70 暂不建议。"
+    : "暂无候选人记录，请在上方录入。";
+}
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function exportCsv(){
+  const ws = getWeights();
+  const rows = [["排名","姓名","应聘岗位","期望薪资","专业能力","项目成果","沟通协作","学习自驱","文化稳定","加权总分","建议结论","备注"]];
+  const ranked = items.map(it => ({ ...it, total: calcTotal(it.scores, ws) })).sort((a,b)=>b.total-a.total);
+  ranked.forEach((r,i)=> rows.push([i+1,r.name,r.role,r.salary,...r.scores,r.total.toFixed(1),verdict(r.total).txt,r.note]));
+  const csv = "\uFEFF" + rows.map(r => r.map(x => '"' + String(x).replace(/"/g,'""') + '"').join(",")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8"}));
+  a.download = "候选人面试评分对比.csv";
+  a.click();
+}
+render();
+</script>
+</body>
+</html>

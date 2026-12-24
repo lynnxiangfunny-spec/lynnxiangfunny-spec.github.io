@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>二维码批量生成 · 带 Logo 海报与 A4 标签打印（离线版）</title>
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--ink:#111827;--muted:#64748b;--accent:#2563eb;--line:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+header{background:#0f172a;color:#fff;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+header h1{margin:0;font-size:19px}
+header small{color:#94a3b8;font-size:12px}
+.app{max-width:1320px;margin:20px auto;padding:0 18px;display:grid;grid-template-columns:360px 1fr;gap:18px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.panel h2{margin:0 0 12px;font-size:15px;border-bottom:1px solid var(--line);padding-bottom:8px}
+label{display:block;font-weight:600;margin:10px 0 4px;font-size:13px}
+textarea,input[type=text],input[type=number],select{width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit;font-size:13px}
+textarea{min-height:130px;resize:vertical;font-family:ui-monospace,Consolas,monospace;line-height:1.5}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.swatches{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.swatch{width:28px;height:28px;border-radius:8px;border:2px solid transparent;cursor:pointer}
+.swatch.active{border-color:#0f172a;transform:scale(1.08)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+button{padding:9px 14px;border:0;border-radius:8px;cursor:pointer;font-weight:600;font-size:13px;font-family:inherit}
+.b-primary{background:var(--accent);color:#fff}
+.b-dark{background:#0f172a;color:#fff}
+.b-light{background:#f1f5f9;color:#1e293b;border:1px solid #cbd5e1}
+.hint{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.45}
+.toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.status{font-size:13px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.qr-card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;page-break-inside:avoid;break-inside:avoid}
+.qr-card canvas{width:100%;max-width:210px;height:auto;border-radius:6px;display:block}
+.qr-title{font-weight:700;font-size:14px;word-break:break-word;margin-top:2px}
+.qr-sub{font-size:12px;color:#64748b;word-break:break-word}
+.qr-card .dl{margin-top:4px;padding:4px 10px;font-size:11px}
+.err{color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;padding:8px 10px;border-radius:8px;font-size:12px;margin-top:8px;display:none}
+.grid.cols-2{grid-template-columns:repeat(2,1fr)}
+.grid.cols-3{grid-template-columns:repeat(3,1fr)}
+.grid.cols-4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:960px){.app{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr)}}
+@media print{
+  @page{size:A4;margin:10mm}
+  body{background:#fff}
+  header,.panel,.toolbar,.qr-card .dl{display:none!important}
+  .app{display:block;margin:0;padding:0}
+  .preview-panel{border:0!important;padding:0!important;background:#fff!important}
+  .grid{gap:6mm}
+  .qr-card{border:1px dashed #cbd5e1;border-radius:6px;padding:4mm}
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>二维码批量生成 · Logo 海报与 A4 标签打印</h1>
+    <small>100% 本地离线运行 · 纯原生 JS ISO/IEC 18004 编码 · 不上传任何数据</small>
+  </div>
+  <div class="btns" style="margin:0">
+    <button class="b-light" onclick="loadSample()">载入示例名单</button>
+    <button class="b-primary" onclick="window.print()">打印 A4 标签页</button>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="panel">
+    <h2>1. 批量输入内容</h2>
+    <label>每行一条：<code>内容,主标题,副标题</code>（支持英文/中文逗号或 Tab）</label>
+    <textarea id="inputList" placeholder="https://example.com/a,A01 展台扫码,活动签到处&#10;WIFI:T:WPA;S:ShopGuest;P:88886666;;,店内免费 Wi-Fi,密码 88886666"></textarea>
+    <div class="btns" style="margin-top:8px">
+      <label class="b-light" style="display:inline-block;padding:7px 12px;border-radius:8px;cursor:pointer;margin:0;font-weight:600;border:1px solid #cbd5e1">
+        导入 CSV / TXT<input id="csvFile" type="file" accept=".csv,.txt" hidden onchange="importFile(this)">
+      </label>
+      <button class="b-light" onclick="document.getElementById('inputList').value='';renderAll()">清空</button>
+    </div>
+
+    <h2 style="margin-top:18px">2. 外观与容错设置</h2>
+    <label>快捷配色主题</label>
+    <div class="swatches" id="swatches"></div>
+    <div class="row2">
+      <div><label>前景色</label><input id="fgColor" type="text" value="#0f172a" oninput="renderAll()"></div>
+      <div><label>背景色</label><input id="bgColor" type="text" value="#ffffff" oninput="renderAll()"></div>
+    </div>
+    <div class="row2">
+      <div><label>容错级别</label>
+        <select id="ecc" onchange="renderAll()">
+          <option value="L">L (7% · 容量最大)</option>
+          <option value="M">M (15% · 标准推荐)</option>
+          <option value="Q" selected>Q (25% · 适合加 Logo)</option>
+          <option value="H">H (30% · 高容错/贴纸)</option>
+        </select>
+      </div>
+      <div><label>A4 每行列数</label>
+        <select id="cols" onchange="updateCols()">
+          <option value="2">2 列（大海报卡）</option>
+          <option value="3" selected>3 列（标准标签）</option>
+          <option value="4">4 列（资产小标签）</option>
+        </select>
+      </div>
+    </div>
+    <div class="row2">
+      <div><label>导出像素宽度</label><input id="sizePx" type="number" min="240" max="1200" step="40" value="480" onchange="renderAll()"></div>
+      <div><label>留白格数</label><input id="marginMod" type="number" min="2" max="6" value="3" onchange="renderAll()"></div>
+    </div>
+    <label>中心 Logo（可选，PNG/JPG，仅本地绘制）</label>
+    <div style="display:flex;gap:8px;align-items:center">
+      <input id="logoFile" type="file" accept="image/*" onchange="loadLogo(this)">
+      <button class="b-light" onclick="clearLogo()">清除</button>
+    </div>
+    <div class="hint">提示：添加中心 Logo 时建议将容错级别保持在 Q 或 H，并打印后先用手机扫码确认。</div>
+    <div class="btns">
+      <button class="b-primary" onclick="renderAll()">立即生成预览</button>
+      <button class="b-dark" onclick="downloadAll()">逐张导出 PNG</button>
+    </div>
+    <div id="errBox" class="err"></div>
+  </aside>
+
+  <main class="panel preview-panel">
+    <div class="toolbar">
+      <div class="status" id="status">等待输入内容…</div>
+      <div class="hint" style="margin:0">打印提示：打印对话框勾选「背景图形」，纸张选 A4，边距选「默认」或「无」。</div>
+    </div>
+    <div class="grid cols-3" id="grid"></div>
+  </main>
+</div>
+
+<script>
+// ===== Pure JS ISO/IEC 18004 QR Code Encoder (Byte Mode, V1-V10, ECC L/M/Q/H) =====
+const QREncoder = (function() {
+  const EXP = new Uint8Array(512), LOG = new Uint8Array(256);
+  let x = 1;
+  for (let i = 0; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 256) x ^= 0x11d; }
+  for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+
+  function gfMul(a, b) { return (a === 0 || b === 0) ? 0 : EXP[LOG[a] + LOG[b]]; }
+  function polyMul(p, q) {
+    const r = new Uint8Array(p.length + q.length - 1);
+    for (let i = 0; i < p.length; i++)
+      for (let j = 0; j < q.length; j++) r[i + j] ^= gfMul(p[i], q[j]);
+    return r;
+  }
+  function rsGenPoly(deg) {
+    let g = new Uint8Array([1]);
+    for (let i = 0; i < deg; i++) g = polyMul(g, new Uint8Array([1, EXP[i]]));
+    return g;
+  }
+  function rsEncode(data, ecLen) {
+    const gen = rsGenPoly(ecLen);
+    const buf = new Uint8Array(data.length + ecLen);
+    buf.set(data);
+    for (let i = 0; i < data.length; i++) {
+      const f = buf[i];
+      if (f !== 0) for (let j = 0; j < gen.length; j++) buf[i + j] ^= gfMul(gen[j], f);
+    }
+    return buf.slice(data.length);
+  }
+
+  // [totalCodewords, ecPerBlock, g1Blocks, g1Data, g2Blocks, g2Data]
+  // Index: ECC_INDEX = {L:0, M:1, Q:2, H:3}
+  const EC_TABLE = {
+    1:  [[26,7,1,19,0,0],[26,10,1,16,0,0],[26,13,1,13,0,0],[26,17,1,9,0,0]],
+    2:  [[44,10,1,34,0,0],[44,16,1,28,0,0],[44,22,1,22,0,0],[44,28,1,16,0,0]],
+    3:  [[70,15,1,55,0,0],[70,26,1,44,0,0],[70,18,2,17,0,0],[70,22,2,13,0,0]],
+    4:  [[100,20,1,80,0,0],[100,18,2,32,0,0],[100,26,2,24,0,0],[100,16,4,9,0,0]],
+    5:  [[134,26,1,108,0,0],[134,24,2,43,0,0],[134,18,2,15,2,16],[134,22,2,11,2,12]],
+    6:  [[172,18,2,68,0,0],[172,16,4,27,0,0],[172,24,4,19,0,0],[172,28,4,15,0,0]],
+    7:  [[196,20,2,78,0,0],[196,18,4,31,0,0],[196,18,2,14,4,15],[196,26,4,13,1,14]],
+    8:  [[242,24,2,97,0,0],[242,22,2,38,2,39],[242,22,4,18,2,19],[242,26,4,14,2,15]],
+    9:  [[292,30,2,116,0,0],[292,22,3,36,2,37],[292,20,4,16,4,17],[292,24,4,12,4,13]],
+    10: [[346,18,2,68,2,69],[346,26,4,43,1,44],[346,24,6,19,2,20],[346,28,6,15,2,16]],
+  };
+  const ALIGN = {1:[],2:[6,18],3:[6,22],4:[6,26],5:[6,30],6:[6,34],7:[6,22,38],8:[6,24,42],9:[6,26,46],10:[6,28,50]};
+  const ECC_FMT = { L: 1, M: 0, Q: 3, H: 2 };
+  const ECC_IDX = { L: 0, M: 1, Q: 2, H: 3 };
+
+  function bchFormat(fmt5) {
+    let d = fmt5 << 10;
+    const poly = 0x537;
+    for (let i = 14; i >= 10; i--) if ((d >> i) & 1) d ^= poly << (i - 10);
+    return ((fmt5 << 10) | d) ^ 0x5412;
+  }
+  function bchVersion(ver) {
+    let d = ver << 12;
+    const poly = 0x1f25;
+    for (let i = 17; i >= 12; i--) if ((d >> i) & 1) d ^= poly << (i - 12);
+    return (ver << 12) | d;
+  }
+
+  function dataCap(ver, ecc) {
+    const t = EC_TABLE[ver][ECC_IDX[ecc]];
+    return t[2] * t[3] + t[4] * t[5];
+  }
+  function pickVersion(byteLen, ecc) {
+    for (let v = 1; v <= 10; v++) {
+      const hdrBits = 4 + (v <= 9 ? 8 : 16);
+      const maxBytes = Math.floor((dataCap(v, ecc) * 8 - hdrBits) / 8);
+      if (byteLen <= maxBytes) return v;
+    }
+    throw new Error("内容过长（当前离线版支持约 119–271 字节，请缩短网址或降低容错级别）");
+  }
+
+  function buildCodewords(bytes, ver, ecc) {
+    const t = EC_TABLE[ver][ECC_IDX[ecc]];
+    const totalData = t[2] * t[3] + t[4] * t[5];
+    const bits = [];
+    const push = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+    push(0b0100, 4); // byte mode
+    push(bytes.length, ver <= 9 ? 8 : 16);
+    for (const b of bytes) push(b, 8);
+    const term = Math.min(4, totalData * 8 - bits.length);
+    push(0, term);
+    while (bits.length % 8 !== 0) bits.push(0);
+    const data = [];
+    for (let i = 0; i < bits.length; i += 8) {
+      let v = 0; for (let k = 0; k < 8; k++) v = (v << 1) | bits[i + k];
+      data.push(v);
+    }
+    const pads = [0xec, 0x11];
+    let pi = 0;
+    while (data.length < totalData) data.push(pads[pi++ & 1]);
+
+    const blocks = [], ecBlocks = [];
+    let pos = 0;
+    for (let i = 0; i < t[2]; i++) {
+      const b = new Uint8Array(data.slice(pos, pos + t[3])); pos += t[3];
+      blocks.push(b); ecBlocks.push(rsEncode(b, t[1]));
+    }
+    for (let i = 0; i < t[4]; i++) {
+      const b = new Uint8Array(data.slice(pos, pos + t[5])); pos += t[5];
+      blocks.push(b); ecBlocks.push(rsEncode(b, t[1]));
+    }
+    const out = [];
+    const maxD = Math.max(t[3], t[5]);
+    for (let i = 0; i < maxD; i++) for (const b of blocks) if (i < b.length) out.push(b[i]);
+    for (let i = 0; i < t[1]; i++) for (const e of ecBlocks) out.push(e[i]);
+    return out;
+  }
+
+  function encode(text, ecc = "Q") {
+    const bytes = new TextEncoder().encode(text);
+    const ver = pickVersion(bytes.length, ecc);
+    const size = ver * 4 + 17;
+    const mod = Array.from({ length: size }, () => new Int8Array(size).fill(-1));
+    const func = Array.from({ length: size }, () => new Uint8Array(size));
+
+    const setF = (r, c, v) => { mod[r][c] = v ? 1 : 0; func[r][c] = 1; };
+    const placeFinder = (r0, c0) => {
+      for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) {
+        const rr = r0 + r, cc = c0 + c;
+        if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+        const on = (r >= 0 && r <= 6 && c >= 0 && c <= 6) &&
+          (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4));
+        setF(rr, cc, on);
+      }
+    };
+    placeFinder(0, 0); placeFinder(0, size - 7); placeFinder(size - 7, 0);
+
+    for (let i = 8; i < size - 8; i++) {
+      setF(6, i, i % 2 === 0);
+      setF(i, 6, i % 2 === 0);
+    }
+    const ap = ALIGN[ver];
+    for (const r0 of ap) for (const c0 of ap) {
+      if ((r0 === 6 && c0 === 6) || (r0 === 6 && c0 === size - 7) || (r0 === size - 7 && c0 === 6)) continue;
+      for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++) {
+        setF(r0 + r, c0 + c, Math.max(Math.abs(r), Math.abs(c)) !== 1);
+      }
+    }
+    // reserve format info
+    for (let i = 0; i <= 8; i++) { if (i !== 6) { setF(8, i, 0); setF(i, 8, 0); } }
+    for (let i = 0; i < 8; i++) setF(8, size - 1 - i, 0);
+    for (let i = 0; i < 7; i++) setF(size - 1 - i, 8, 0);
+    setF(size - 8, 8, 1); // dark module
+
+    if (ver >= 7) {
+      const vb = bchVersion(ver);
+      for (let i = 0; i < 18; i++) {
+        const bit = (vb >> i) & 1;
+        const a = Math.floor(i / 3), b = i % 3;
+        setF(size - 11 + b, a, bit);
+        setF(a, size - 11 + b, bit);
+      }
+    }
+
+    const codewords = buildCodewords(bytes, ver, ecc);
+    const dataBits = [];
+    for (const cw of codewords) for (let i = 7; i >= 0; i--) dataBits.push((cw >> i) & 1);
+    let bi = 0, up = true;
+    for (let col = size - 1; col >= 1; col -= 2) {
+      if (col === 6) col--;
+      for (let step = 0; step < size; step++) {
+        const r = up ? size - 1 - step : step;
+        for (let dx = 0; dx < 2; dx++) {
+          const c = col - dx;
+          if (!func[r][c]) {
+            mod[r][c] = bi < dataBits.length ? dataBits[bi++] : 0;
+          }
+        }
+      }
+      up = !up;
+    }
+
+    const maskFn = (m, r, c) => {
+      switch (m) {
+        case 0: return (r + c) % 2 === 0;
+        case 1: return r % 2 === 0;
+        case 2: return c % 3 === 0;
+        case 3: return (r + c) % 3 === 0;
+        case 4: return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0;
+        case 5: return ((r * c) % 2) + ((r * c) % 3) === 0;
+        case 6: return (((r * c) % 2) + ((r * c) % 3)) % 2 === 0;
+        case 7: return (((r + c) % 2) + ((r * c) % 3)) % 2 === 0;
+      }
+    };
+    const writeFormat = (grid, mask) => {
+      const f = bchFormat((ECC_FMT[ecc] << 3) | mask);
+      const bit = i => (f >> i) & 1;
+      for (let i = 0; i <= 5; i++) grid[8][i] = bit(14 - i);
+      grid[8][7] = bit(8); grid[8][8] = bit(7); grid[7][8] = bit(6);
+      for (let i = 0; i <= 5; i++) grid[5 - i][8] = bit(5 - i);
+      for (let i = 0; i < 7; i++) grid[size - 1 - i][8] = bit(14 - i);
+      for (let i = 0; i < 8; i++) grid[8][size - 8 + i] = bit(7 - i);
+    };
+    const penalty = (g) => {
+      let score = 0;
+      for (let r = 0; r < size; r++) {
+        let run = 1;
+        for (let c = 1; c < size; c++) {
+          if (g[r][c] === g[r][c - 1]) { run++; if (run === 5) score += 3; else if (run > 5) score++; }
+          else run = 1;
+        }
+      }
+      for (let c = 0; c < size; c++) {
+        let run = 1;
+        for (let r = 1; r < size; r++) {
+          if (g[r][c] === g[r - 1][c]) { run++; if (run === 5) score += 3; else if (run > 5) score++; }
+          else run = 1;
+        }
+      }
+      for (let r = 0; r < size - 1; r++) for (let c = 0; c < size - 1; c++) {
+        const s = g[r][c] + g[r][c + 1] + g[r + 1][c] + g[r + 1][c + 1];
+        if (s === 0 || s === 4) score += 3;
+      }
+      const p1 = "10111010000", p2 = "00001011101";
+      for (let r = 0; r < size; r++) {
+        let s = ""; for (let c = 0; c < size; c++) s += g[r][c];
+        for (let i = 0; i <= size - 11; i++) { const sub = s.slice(i, i + 11); if (sub === p1 || sub === p2) score += 40; }
+      }
+      for (let c = 0; c < size; c++) {
+        let s = ""; for (let r = 0; r < size; r++) s += g[r][c];
+        for (let i = 0; i <= size - 11; i++) { const sub = s.slice(i, i + 11); if (sub === p1 || sub === p2) score += 40; }
+      }
+      let dark = 0;
+      for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) dark += g[r][c];
+      const pct = Math.abs((dark * 100) / (size * size) - 50);
+      score += Math.floor(pct / 5) * 10;
+      return score;
+    };
+
+    let bestGrid = null, bestScore = Infinity, bestMask = 0;
+    for (let m = 0; m < 8; m++) {
+      const g = mod.map(row => new Int8Array(row));
+      for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+        if (!func[r][c] && maskFn(m, r, c)) g[r][c] ^= 1;
+      }
+      writeFormat(g, m);
+      const sc = penalty(g);
+      if (sc < bestScore) { bestScore = sc; bestGrid = g; bestMask = m; }
+    }
+    return { version: ver, size, mask: bestMask, modules: bestGrid };
+  }
+
+  return { encode, bchFormat, bchVersion, rsEncode };
+})();
+
+// ===== UI Logic =====
+const THEMES = [
+  { name: "商务黑", fg: "#0f172a", bg: "#ffffff" },
+  { name: "科技蓝", fg: "#1e40af", bg: "#eff6ff" },
+  { name: "活动红", fg: "#b91c1c", bg: "#fff5f5" },
+  { name: "森林绿", fg: "#065f46", bg: "#ecfdf5" },
+  { name: "典雅紫", fg: "#5b21b6", bg: "#f5f3ff" },
+];
+let logoImg = null;
+let renderedCards = [];
+
+const swBox = document.getElementById("swatches");
+THEMES.forEach((t, i) => {
+  const d = document.createElement("div");
+  d.className = "swatch" + (i === 0 ? " active" : "");
+  d.title = t.name;
+  d.style.background = t.fg;
+  d.onclick = () => {
+    document.querySelectorAll(".swatch").forEach(x => x.classList.remove("active"));
+    d.classList.add("active");
+    document.getElementById("fgColor").value = t.fg;
+    document.getElementById("bgColor").value = t.bg;
+    renderAll();
+  };
+  swBox.appendChild(d);
+});
+
+function loadSample() {
+  document.getElementById("inputList").value = [
+    "https://example.com/checkin?id=A01,A01 主会场签到,请扫码登记入场",
+    "https://example.com/menu/01,01 号桌扫码点餐,欢迎光临本店",
+    "WIFI:T:WPA;S:Guest-WiFi;P:20278888;;,客户专用 Wi-Fi,密码：20278888",
+    "ASSET-2027-001|MacBook Pro 14,固定资产 #001,研发部 · 张三",
+    "https://example.com/promo/ny2027,2027 新年活动页,扫码领取体验券",
+    "https://example.com/feedback,客户服务评价,扫码填写仅需 30 秒"
+  ].join("\n");
+  renderAll();
+}
+
+function importFile(input) {
+  const f = input.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { document.getElementById("inputList").value = r.result; renderAll(); };
+  r.readAsText(f, "utf-8");
+}
+
+function loadLogo(input) {
+  const f = input.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    const img = new Image();
+    img.onload = () => { logoImg = img; renderAll(); };
+    img.src = r.result;
+  };
+  r.readAsDataURL(f);
+}
+function clearLogo() { logoImg = null; document.getElementById("logoFile").value = ""; renderAll(); }
+function updateCols() {
+  const c = document.getElementById("cols").value;
+  const g = document.getElementById("grid");
+  g.className = "grid cols-" + c;
+}
+
+function parseLine(line) {
+  const sep = line.includes("\t") ? "\t" : (line.includes("，") && !line.includes(",") ? "，" : ",");
+  const parts = line.split(sep).map(s => s.trim());
+  return { data: parts[0] || "", title: parts[1] || "", sub: parts[2] || "" };
+}
+
+function drawQrToCanvas(canvas, qr, opts) {
+  const quiet = opts.margin;
+  const totalMod = qr.size + quiet * 2;
+  const cell = Math.max(2, Math.floor(opts.sizePx / totalMod));
+  const px = cell * totalMod;
+  canvas.width = px; canvas.height = px;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = opts.bg;
+  ctx.fillRect(0, 0, px, px);
+  ctx.fillStyle = opts.fg;
+  for (let r = 0; r < qr.size; r++) {
+    for (let c = 0; c < qr.size; c++) {
+      if (qr.modules[r][c] === 1) {
+        ctx.fillRect((c + quiet) * cell, (r + quiet) * cell, cell, cell);
+      }
+    }
+  }
+  if (logoImg) {
+    const lw = Math.round(px * 0.22);
+    const pad = Math.round(lw * 0.14);
+    const x = Math.round((px - lw) / 2), y = Math.round((px - lw) / 2);
+    ctx.fillStyle = opts.bg;
+    ctx.beginPath();
+    ctx.roundRect(x - pad, y - pad, lw + pad * 2, lw + pad * 2, Math.round(lw * 0.2));
+    ctx.fill();
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x, y, lw, lw, Math.round(lw * 0.15));
+    ctx.clip();
+    ctx.drawImage(logoImg, x, y, lw, lw);
+    ctx.restore();
+  }
+}
+
+function downloadCardPng(item, canvas, idx) {
+  const out = document.createElement("canvas");
+  const pad = 36;
+  const textH = (item.title ? 44 : 0) + (item.sub ? 28 : 0);
+  out.width = canvas.width + pad * 2;
+  out.height = canvas.height + pad * 2 + textH;
+  const ctx = out.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, out.width, out.height);
+  ctx.drawImage(canvas, pad, pad);
+  let y = canvas.height + pad + 32;
+  ctx.textAlign = "center";
+  if (item.title) {
+    ctx.fillStyle = "#0f172a"; ctx.font = "bold 24px 'PingFang SC','Microsoft YaHei',sans-serif";
+    ctx.fillText(item.title, out.width / 2, y); y += 30;
+  }
+  if (item.sub) {
+    ctx.fillStyle = "#64748b"; ctx.font = "16px 'PingFang SC','Microsoft YaHei',sans-serif";
+    ctx.fillText(item.sub, out.width / 2, y);
+  }
+  const a = document.createElement("a");
+  const safe = (item.title || ("qr_" + (idx + 1))).replace(/[\\/:*?"<>|]/g, "_");
+  a.download = safe + ".png";
+  a.href = out.toDataURL("image/png");
+  a.click();
+}
+
+function renderAll() {
+  const grid = document.getElementById("grid");
+  const errBox = document.getElementById("errBox");
+  errBox.style.display = "none"; errBox.textContent = "";
+  grid.innerHTML = ""; renderedCards = [];
+  const raw = document.getElementById("inputList").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  if (!raw.length) { document.getElementById("status").textContent = "请在左侧输入内容或点击「载入示例名单」"; return; }
+  const opts = {
+    ecc: document.getElementById("ecc").value,
+    fg: document.getElementById("fgColor").value || "#0f172a",
+    bg: document.getElementById("bgColor").value || "#ffffff",
+    sizePx: Math.min(1200, Math.max(240, parseInt(document.getElementById("sizePx").value, 10) || 480)),
+    margin: Math.min(6, Math.max(2, parseInt(document.getElementById("marginMod").value, 10) || 3)),
+  };
+  const errs = [];
+  raw.forEach((line, idx) => {
+    const item = parseLine(line);
+    if (!item.data) return;
+    try {
+      const qr = QREncoder.encode(item.data, opts.ecc);
+      const card = document.createElement("div"); card.className = "qr-card";
+      const cv = document.createElement("canvas");
+      drawQrToCanvas(cv, qr, opts);
+      card.appendChild(cv);
+      if (item.title) { const t = document.createElement("div"); t.className = "qr-title"; t.textContent = item.title; card.appendChild(t); }
+      if (item.sub) { const s = document.createElement("div"); s.className = "qr-sub"; s.textContent = item.sub; card.appendChild(s); }
+      const btn = document.createElement("button"); btn.className = "b-light dl"; btn.textContent = "下载此卡片 PNG";
+      btn.onclick = () => downloadCardPng(item, cv, idx);
+      card.appendChild(btn);
+      grid.appendChild(card);
+      renderedCards.push({ item, cv, idx });
+    } catch (e) { errs.push("第 " + (idx + 1) + " 行：" + e.message); }
+  });
+  document.getElementById("status").textContent = "已生成 " + renderedCards.length + " 张二维码卡片（容错 " + opts.ecc + " · 离线生成）";
+  if (errs.length) { errBox.style.display = "block"; errBox.textContent = errs.join("；"); }
+}
+
+function downloadAll() {
+  if (!renderedCards.length) return;
+  renderedCards.forEach((c, i) => setTimeout(() => downloadCardPng(c.item, c.cv, c.idx), i * 180));
+}
+
+loadSample();
+</script>
+</body>
+</html>

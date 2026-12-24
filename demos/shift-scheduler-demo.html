@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>员工排班表自动生成器（离线单文件版）</title>
+<style>
+  :root {
+    --primary: #0f766e; --primary-light: #f0fdfa; --border: #cbd5e1; --bg: #f1f5f9;
+    --text: #0f172a; --muted: #64748b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; background: var(--bg); color: var(--text); }
+  .layout { display: grid; grid-template-columns: 310px 1fr; min-height: 100vh; }
+  .side { background: #fff; border-right: 1px solid var(--border); padding: 16px; overflow-y: auto; max-height: 100vh; position: sticky; top: 0; }
+  .side h1 { font-size: 16px; color: var(--primary); margin: 0 0 2px; }
+  .side .sub { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+  .sec { border-top: 1px solid #e2e8f0; padding: 10px 0; }
+  .sec-t { font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 6px; letter-spacing: .04em; }
+  label { display: block; font-size: 11px; color: #475569; margin: 4px 0 2px; font-weight: 600; }
+  input, select, textarea { width: 100%; border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 12px; background: #fff; color: var(--text); }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; min-width: 0; }
+  .btn { border: 1px solid var(--border); background: #fff; color: var(--text); padding: 7px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .btn:hover { background: #f8fafc; }
+  .btn-p { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .btn-p:hover { filter: brightness(1.06); }
+  .btn-g { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+  .shift-row { display: grid; grid-template-columns: 64px 1fr 48px 52px; gap: 4px; margin-bottom: 5px; align-items: center; }
+
+  .main { padding: 20px; overflow-x: auto; }
+  .card { background: #fff; border-radius: 12px; padding: 18px 20px; box-shadow: 0 4px 16px rgba(15,23,42,.06); margin-bottom: 16px; }
+  .hdr { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+  .hdr h2 { margin: 0; font-size: 20px; color: var(--primary); }
+  .hdr .meta { font-size: 12px; color: var(--muted); }
+  .legend { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; font-size: 12px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 11px; }
+  table.grid { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.grid th, table.grid td { border: 1px solid #cbd5e1; padding: 5px 4px; text-align: center; }
+  table.grid th { background: var(--primary); color: #fff; font-weight: 700; position: sticky; top: 0; }
+  table.grid th.wkend { background: #0d9488; }
+  table.grid td.name-col { font-weight: 700; text-align: left; padding: 5px 8px; white-space: nowrap; background: #f8fafc; position: sticky; left: 0; }
+  table.grid td.cell { cursor: pointer; font-weight: 700; min-width: 34px; user-select: none; }
+  table.grid td.cell:hover { outline: 2px solid var(--primary); }
+  table.grid td.sum-col { background: #f8fafc; font-weight: 700; font-size: 11px; white-space: nowrap; }
+  .c-M { background: #dbeafe; color: #1e40af; }
+  .c-A { background: #fef3c7; color: #92400e; }
+  .c-N { background: #ede9fe; color: #5b21b6; }
+  .c-R { background: #f1f5f9; color: #64748b; }
+  .c-L { background: #fee2e2; color: #991b1b; }
+  .warn { font-size: 12px; color: #b45309; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 8px 12px; margin-top: 10px; }
+  .stats-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .stats-table th, .stats-table td { border: 1px solid #e2e8f0; padding: 6px 8px; text-align: center; }
+  .stats-table th { background: var(--primary-light); color: var(--primary); }
+
+  @media print {
+    body { background: #fff; }
+    .layout { display: block; }
+    .side, .no-print { display: none !important; }
+    .main { padding: 0; }
+    .card { box-shadow: none; padding: 6mm; margin: 0; }
+    @page { size: landscape; margin: 6mm; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="side">
+    <h1>员工排班表自动生成器</h1>
+    <div class="sub">公平轮班 · 点击微调 · 离线打印导出</div>
+
+    <div class="btn-g" style="margin-bottom:8px;">
+      <button class="btn btn-p" onclick="autoGenerate()">一键自动排班</button>
+      <button class="btn" onclick="window.print()">打印 / 存 PDF</button>
+    </div>
+    <div class="btn-g">
+      <button class="btn" onclick="exportCSV()">导出 CSV (Excel)</button>
+      <button class="btn" onclick="saveLocal()">保存当前表</button>
+    </div>
+
+    <div class="sec">
+      <div class="sec-t">排班周期与标题</div>
+      <label>表格标题</label>
+      <input id="cfgTitle" value="门店员工月度排班表（示例）" oninput="render()">
+      <div class="row">
+        <div>
+          <label>开始日期</label>
+          <input type="date" id="startDate" onchange="initOrKeep()">
+        </div>
+        <div>
+          <label>排班天数</label>
+          <select id="numDays" onchange="autoGenerate()">
+            <option value="7">7 天（周排班）</option>
+            <option value="14">14 天（双周）</option>
+            <option value="28">28 天</option>
+            <option value="30" selected>30 天（月排班）</option>
+            <option value="31">31 天（大月）</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-t">排班模式</div>
+      <label>轮班规则</label>
+      <select id="mode">
+        <option value="fair_two">两班倒（早/晚 + 公平轮休）</option>
+        <option value="fair_three" selected>三班倒（早/中/晚 + 公平轮休）</option>
+        <option value="day_only">白班制（全员早班 + 周轮休）</option>
+      </select>
+      <div class="row">
+        <div>
+          <label>每人每周最少休(天)</label>
+          <select id="restPerWeek">
+            <option value="1">1 天</option>
+            <option value="2" selected>2 天</option>
+          </select>
+        </div>
+        <div>
+          <label>每天早班最少人数</label>
+          <input type="number" id="minM" min="0" value="2">
+        </div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-t">班次设置（简称 / 名称 / 时段 / 工时）</div>
+      <div class="shift-row">
+        <span class="badge c-M">早</span>
+        <input id="sMName" value="早班" oninput="render()">
+        <input id="sMHrs" type="number" step="0.5" value="8" oninput="render()">
+        <span style="font-size:11px;color:var(--muted);">小时</span>
+      </div>
+      <div class="shift-row">
+        <span class="badge c-A">中</span>
+        <input id="sAName" value="中班" oninput="render()">
+        <input id="sAHrs" type="number" step="0.5" value="8" oninput="render()">
+        <span style="font-size:11px;color:var(--muted);">小时</span>
+      </div>
+      <div class="shift-row">
+        <span class="badge c-N">晚</span>
+        <input id="sNName" value="晚班" oninput="render()">
+        <input id="sNHrs" type="number" step="0.5" value="8" oninput="render()">
+        <span style="font-size:11px;color:var(--muted);">小时</span>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-t">员工名单（每行一位）</div>
+      <textarea id="empList" rows="10">张三
+李四
+王五
+赵六
+陈七
+周八
+吴九
+郑十</textarea>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px;">提示：修改名单后点击「一键自动排班」即可重新公平分配。点击表格中任意格子可循环切换：早 → 中 → 晚 → 休 → 假。</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="card">
+      <div class="hdr">
+        <div>
+          <h2 id="uiTitle">门店员工月度排班表（示例）</h2>
+          <div class="meta" id="uiMeta"></div>
+        </div>
+        <div class="legend">
+          <span class="badge c-M" id="lgM">早 = 早班</span>
+          <span class="badge c-A" id="lgA">中 = 中班</span>
+          <span class="badge c-N" id="lgN">晚 = 晚班</span>
+          <span class="badge c-R">休 = 轮休</span>
+          <span class="badge c-L">假 = 请假</span>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="grid" id="gridTable"></table>
+      </div>
+      <div id="warnBox"></div>
+    </div>
+
+    <div class="card">
+      <div class="hdr"><h2 style="font-size:16px;">员工工时与班次公平性统计</h2></div>
+      <table class="stats-table" id="statsTable"></table>
+    </div>
+  </main>
+</div>
+
+<script>
+const SAVE_KEY = "shift_scheduler_offline_v1";
+const CYCLE = ["M", "A", "N", "R", "L"];
+const LABEL = { M: "早", A: "中", N: "晚", R: "休", L: "假" };
+const WEEKDAYS = ["日","一","二","三","四","五","六"];
+
+let gridData = { employees: [], days: [], matrix: [] }; // matrix[empIdx][dayIdx] = 'M'|'A'|'N'|'R'|'L'
+
+function buildSchedule(employees, numDays, mode, restPerWeek) {
+  const n = employees.length;
+  const matrix = Array.from({ length: n }, () => Array(numDays).fill("R"));
+  if (!n) return matrix;
+  const workCycle = mode === "day_only" ? ["M"] : (mode === "fair_two" ? ["M", "N"] : ["M", "A", "N"]);
+  // Assign staggered rest days per week for balanced daily coverage
+  const restSets = Array.from({ length: n }, (_, i) => {
+    const s = new Set();
+    const d1 = (i * 2) % 7;
+    s.add(d1);
+    if (restPerWeek >= 2) s.add((d1 + 1) % 7);
+    return s;
+  });
+  for (let d = 0; d < numDays; d++) {
+    const dow = d % 7;
+    let shiftCursor = d % workCycle.length;
+    for (let e = 0; e < n; e++) {
+      // Shift rest window slowly across weeks so weekend rests rotate fairly!
+      const week = Math.floor(d / 7);
+      const rotatedDow = (dow + 7 - (week % 7)) % 7;
+      if (restSets[e].has(rotatedDow)) {
+        matrix[e][d] = "R";
+      } else {
+        matrix[e][d] = workCycle[shiftCursor % workCycle.length];
+        shiftCursor++;
+      }
+    }
+  }
+  return matrix;
+}
+
+function getDaysArr(startStr, count) {
+  const out = [];
+  const base = new Date(startStr + "T00:00:00");
+  for (let i = 0; i < count; i++) {
+    const dt = new Date(base.getTime() + i * 86400000);
+    out.push({
+      date: dt.toISOString().slice(0, 10),
+      m: dt.getMonth() + 1,
+      d: dt.getDate(),
+      wk: dt.getDay(),
+    });
+  }
+  return out;
+}
+
+function getEmployees() {
+  return document.getElementById("empList").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+}
+
+function autoGenerate() {
+  const emps = getEmployees();
+  const numDays = Number(document.getElementById("numDays").value) || 30;
+  const startStr = document.getElementById("startDate").value || "2027-01-01";
+  const mode = document.getElementById("mode").value;
+  const restPerWeek = Number(document.getElementById("restPerWeek").value) || 2;
+  gridData = {
+    employees: emps,
+    days: getDaysArr(startStr, numDays),
+    matrix: buildSchedule(emps, numDays, mode, restPerWeek),
+  };
+  render();
+}
+
+function initOrKeep() {
+  const startStr = document.getElementById("startDate").value || "2027-01-01";
+  gridData.days = getDaysArr(startStr, gridData.days.length || Number(document.getElementById("numDays").value));
+  render();
+}
+
+function toggleCell(ei, di) {
+  const cur = gridData.matrix[ei][di];
+  const next = CYCLE[(CYCLE.indexOf(cur) + 1) % CYCLE.length];
+  gridData.matrix[ei][di] = next;
+  render();
+}
+
+function esc(s) {
+  return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function render() {
+  document.getElementById("uiTitle").textContent = document.getElementById("cfgTitle").value || "排班表";
+  const hM = Number(document.getElementById("sMHrs").value) || 8;
+  const hA = Number(document.getElementById("sAHrs").value) || 8;
+  const hN = Number(document.getElementById("sNHrs").value) || 8;
+  const hrsMap = { M: hM, A: hA, N: hN, R: 0, L: 0 };
+  document.getElementById("lgM").textContent = "早 = " + document.getElementById("sMName").value;
+  document.getElementById("lgA").textContent = "中 = " + document.getElementById("sAName").value;
+  document.getElementById("lgN").textContent = "晚 = " + document.getElementById("sNName").value;
+
+  const days = gridData.days;
+  const emps = gridData.employees;
+  if (!days.length || !emps.length) return;
+  document.getElementById("uiMeta").textContent =
+    `周期：${days[0].date} 至 ${days[days.length-1].date}（共 ${days.length} 天） · 员工 ${emps.length} 人 · 点击单元格可手动微调`;
+
+  let thead = '<thead><tr><th style="min-width:74px;">姓名</th>';
+  for (const day of days) {
+    const isWk = day.wk === 0 || day.wk === 6;
+    thead += `<th class="${isWk ? "wkend" : ""}">${day.d}<br><span style="font-weight:400;font-size:10px;">${WEEKDAYS[day.wk]}</span></th>`;
+  }
+  thead += '<th>工时</th></tr></thead>';
+
+  let tbody = "<tbody>";
+  const stats = [];
+  for (let ei = 0; ei < emps.length; ei++) {
+    const cnt = { M: 0, A: 0, N: 0, R: 0, L: 0 };
+    let hrs = 0;
+    tbody += `<tr><td class="name-col">${esc(emps[ei])}</td>`;
+    for (let di = 0; di < days.length; di++) {
+      const code = gridData.matrix[ei][di] || "R";
+      cnt[code]++; hrs += hrsMap[code];
+      tbody += `<td class="cell c-${code}" onclick="toggleCell(${ei},${di})">${LABEL[code]}</td>`;
+    }
+    tbody += `<td class="sum-col">${hrs}h</td></tr>`;
+    stats.push({ name: emps[ei], ...cnt, hrs, workDays: cnt.M + cnt.A + cnt.N });
+  }
+  // Footer daily coverage
+  const minM = Number(document.getElementById("minM").value) || 0;
+  const warns = [];
+  tbody += '<tr><td class="name-col">早班人数</td>';
+  for (let di = 0; di < days.length; di++) {
+    let mCount = 0;
+    for (let ei = 0; ei < emps.length; ei++) if (gridData.matrix[ei][di] === "M") mCount++;
+    if (mCount < minM) warns.push(`${days[di].m}/${days[di].d}(仅${mCount}人)`);
+    tbody += `<td class="sum-col" style="${mCount < minM ? "background:#fef2f2;color:#b91c1c;" : ""}">${mCount}</td>`;
+  }
+  tbody += '<td class="sum-col">—</td></tr></tbody>';
+  document.getElementById("gridTable").innerHTML = thead + tbody;
+
+  document.getElementById("warnBox").innerHTML = warns.length
+    ? `<div class="warn"><strong>人数预警：</strong>以下日期早班人数少于 ${minM} 人：${warns.slice(0, 12).join("、")}${warns.length > 12 ? " 等 " + warns.length + " 天" : ""}。可点击格子调整或增加人数。</div>`
+    : "";
+
+  let sHtml = '<thead><tr><th>员工</th><th>早班</th><th>中班</th><th>晚班</th><th>出勤天数</th><th>轮休天数</th><th>请假</th><th>合计工时</th></tr></thead><tbody>';
+  for (const s of stats) {
+    sHtml += `<tr><td><strong>${esc(s.name)}</strong></td><td>${s.M}</td><td>${s.A}</td><td>${s.N}</td><td>${s.workDays}</td><td>${s.R}</td><td>${s.L}</td><td><strong>${s.hrs}h</strong></td></tr>`;
+  }
+  document.getElementById("statsTable").innerHTML = sHtml + "</tbody>";
+}
+
+function saveLocal() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      title: document.getElementById("cfgTitle").value,
+      startDate: document.getElementById("startDate").value,
+      numDays: document.getElementById("numDays").value,
+      empText: document.getElementById("empList").value,
+      gridData,
+    }));
+    alert("排班表已保存到当前浏览器本地");
+  } catch {}
+}
+
+function exportCSV() {
+  const escCsv = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+  const hM = Number(document.getElementById("sMHrs").value) || 8;
+  const hA = Number(document.getElementById("sAHrs").value) || 8;
+  const hN = Number(document.getElementById("sNHrs").value) || 8;
+  const hrsMap = { M: hM, A: hA, N: hN, R: 0, L: 0 };
+  const rows = [["姓名", ...gridData.days.map(d => `${d.m}/${d.d}(周${WEEKDAYS[d.wk]})`), "出勤天数", "轮休天数", "合计工时"]];
+  gridData.employees.forEach((emp, ei) => {
+    let wd = 0, rd = 0, hrs = 0;
+    const cells = gridData.matrix[ei].map(c => {
+      if (c === "M" || c === "A" || c === "N") wd++;
+      if (c === "R") rd++;
+      hrs += hrsMap[c];
+      return LABEL[c];
+    });
+    rows.push([emp, ...cells, wd, rd, hrs]);
+  });
+  const blob = new Blob(["\uFEFF" + rows.map(r => r.map(escCsv).join(",")).join("\n")], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "员工排班表.csv";
+  a.click();
+}
+
+(function init() {
+  document.getElementById("startDate").value = "2027-01-01";
+  try {
+    const saved = localStorage.getItem(SAVE_KEY);
+    if (saved) {
+      const s = JSON.parse(saved);
+      document.getElementById("cfgTitle").value = s.title || "门店员工月度排班表";
+      document.getElementById("startDate").value = s.startDate || "2027-01-01";
+      document.getElementById("numDays").value = s.numDays || "30";
+      document.getElementById("empList").value = s.empText || "";
+      gridData = s.gridData;
+      render();
+      return;
+    }
+  } catch {}
+  autoGenerate();
+})();
+</script>
+</body>
+</html>

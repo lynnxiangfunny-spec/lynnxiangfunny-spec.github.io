@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>禾木生活馆 · 门店服务与在线预约模板</title>
+<style>
+:root{--bg:#faf7f2;--card:#fff;--ink:#2b2622;--muted:#756b62;--accent:#a45a3d;--soft:#f1e6da;--line:#e7ddd1}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;background:var(--bg);color:var(--ink);line-height:1.65}
+.wrap{max-width:1060px;margin:0 auto;padding:0 22px}
+nav{background:rgba(250,247,242,.92);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+nav .row{display:flex;align-items:center;justify-content:space-between;height:66px}
+.logo{font-size:20px;font-weight:700;letter-spacing:.08em}
+.navlinks{display:flex;gap:22px;font-size:14px;color:var(--muted)}
+.navlinks a{text-decoration:none;color:inherit}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:999px;padding:10px 22px;font-size:14px;font-weight:600;cursor:pointer}
+.btn-out{background:transparent;border:1px solid var(--accent);color:var(--accent)}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:36px;align-items:center;padding:56px 0}
+.pill{display:inline-block;background:var(--soft);color:var(--accent);font-size:12px;font-weight:600;padding:5px 14px;border-radius:999px;margin-bottom:14px}
+h1{font-size:clamp(30px,4vw,44px);margin:0 0 14px;line-height:1.22}
+.hero p{color:var(--muted);margin:0 0 26px}
+.showcase{background:linear-gradient(145deg,#e8d5c4,#c9a287);border-radius:26px;padding:34px;color:#fff;min-height:300px;display:flex;flex-direction:column;justify-content:flex-end;box-shadow:0 20px 44px rgba(164,90,61,.18)}
+.showcase b{font-size:22px}.showcase span{opacity:.9;font-size:14px}
+section{padding:52px 0}
+h2{font-size:26px;margin:0 0 8px}
+.sub{color:var(--muted);margin:0 0 28px;font-size:14px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+.card h3{margin:0 0 6px;font-size:18px}
+.price{color:var(--accent);font-weight:700;font-size:20px;margin:8px 0}
+.meta{font-size:13px;color:var(--muted)}
+.info-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px}
+.info-bar b{display:block;margin-bottom:4px}
+.modal-bg{position:fixed;inset:0;background:rgba(43,38,34,.48);display:none;align-items:center;justify-content:center;z-index:40;padding:18px}
+.modal-bg.show{display:flex}
+.modal{background:#fff;border-radius:20px;max-width:440px;width:100%;padding:26px}
+.modal h3{margin:0 0 14px}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-family:inherit}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+.done{background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;padding:12px;border-radius:10px;font-size:13px;margin-top:12px;display:none}
+footer{padding:28px 0 38px;text-align:center;color:var(--muted);font-size:13px;border-top:1px solid var(--line);margin-top:26px}
+@media(max-width:780px){.hero{grid-template-columns:1fr}.navlinks{display:none}}
+</style>
+</head>
+<body>
+<nav><div class="wrap row">
+  <div class="logo">禾木生活馆</div>
+  <div class="navlinks"><a href="#services">服务项目</a><a href="#visit">到店指南</a><a href="#reviews">顾客口碑</a></div>
+  <button class="btn" onclick="openBook('')">在线预约</button>
+</div></nav>
+
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <span class="pill">预约制空间 · 适合工作室 / 美容 / 餐饮 / 摄影 / 培训</span>
+      <h1>为忙碌日常<br>留一段慢下来的时间</h1>
+      <p>极简暖色系门店展示与预约 H5 模板，内置项目价格卡、地址营业时间栏与互动预约表单弹窗，手机端打开体验极佳。</p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <button class="btn" onclick="openBook('体验套餐')">立即预约到店</button>
+        <a class="btn btn-out" href="#services" style="text-decoration:none">浏览服务与价格</a>
+      </div>
+    </div>
+    <div class="showcase">
+      <b>可替换为门店实拍图</b>
+      <span>建议尺寸 900×700 PNG/JPG，置于本 HTML 同目录即可引用</span>
+    </div>
+  </section>
+
+  <section id="services">
+    <h2>精选服务项目</h2>
+    <p class="sub">透明定价 · 无隐形消费 · 可直接替换为你的业务清单</p>
+    <div class="grid3">
+      <div class="card"><h3>基础体验课程</h3><div class="price">¥198</div><p class="meta">时长 60 分钟 · 适合首次到店体验客户，含一对一需求沟通。</p><button class="btn btn-out" style="margin-top:12px" onclick="openBook('基础体验课程')">预约此项</button></div>
+      <div class="card"><h3>进阶定制方案</h3><div class="price">¥468</div><p class="meta">时长 90 分钟 · 依据个人状况专属调配，含后续跟进建议。</p><button class="btn" style="margin-top:12px" onclick="openBook('进阶定制方案')">预约此项</button></div>
+      <div class="card"><h3>季度会员礼遇</h3><div class="price">¥1,280</div><p class="meta">含 4 次完整服务 + 优先时段预约权 + 同行好友体验券。</p><button class="btn btn-out" style="margin-top:12px" onclick="openBook('季度会员礼遇')">咨询会员</button></div>
+    </div>
+  </section>
+
+  <section id="reviews">
+    <h2>顾客真实反馈</h2>
+    <p class="sub">放置 3 条精选评价，快速建立新客信任感</p>
+    <div class="grid3">
+      <div class="card"><p class="meta">“环境很安静，预约流程很顺畅，没有任何推销压力，下次还会带朋友来。”</p><b style="font-size:13px">— 林女士 · 体验客户</b></div>
+      <div class="card"><p class="meta">“提前沟通需求非常细致，结果超出预期，性价比在同城里算很高了。”</p><b style="font-size:13px">— 陈先生 · 会员客户</b></div>
+      <div class="card"><p class="meta">“周末人少安静，从进门到结束都很舒服，很适合作为每月的固定放松日。”</p><b style="font-size:13px">— 周小姐 · 复购客户</b></div>
+    </div>
+  </section>
+
+  <section id="visit">
+    <h2>营业时间与到店指引</h2>
+    <div class="info-bar">
+      <div><b>门店地址</b><span class="meta">示例地址：XX市XX区XX路88号 2层201</span></div>
+      <div><b>营业时间</b><span class="meta">周二至周日 10:00 – 20:30（周一店休）</span></div>
+      <div><b>预约电话 / 微信</b><span class="meta">400-000-0000（替换为门店真实联系方式）</span></div>
+      <div><b>交通停车</b><span class="meta">地铁 X 号线 B 出口步行 4 分钟，地下车库免费 2 小时</span></div>
+    </div>
+  </section>
+</main>
+
+<footer>© 2027 你的门店名称 · 模板演示页（预约表单本地演示，上线时可接入表单/微信通知）</footer>
+
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeBook()">
+  <div class="modal">
+    <h3>填写预约信息</h3>
+    <form onsubmit="submitBook(event)">
+      <label>预约项目</label>
+      <select id="bSvc"><option>基础体验课程</option><option>进阶定制方案</option><option>季度会员礼遇</option><option>体验套餐</option></select>
+      <label>联系人姓名</label><input id="bName" required placeholder="例如：王女士">
+      <label>联系电话 / 微信</label><input id="bPhone" required placeholder="请输入方便联系的方式">
+      <label>期望日期</label><input id="bDate" type="date" required>
+      <label>备注</label><textarea id="bNote" rows="2" placeholder="可选：期望时段或特殊需求"></textarea>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-out" onclick="closeBook()">取消</button>
+        <button type="submit" class="btn">提交预约</button>
+      </div>
+      <div class="done" id="doneMsg"></div>
+    </form>
+  </div>
+</div>
+<script>
+function openBook(svc){
+  if(svc){const s=document.getElementById('bSvc');for(const o of s.options)if(o.text===svc)s.value=o.text;}
+  document.getElementById('doneMsg').style.display='none';
+  document.getElementById('modalBg').classList.add('show');
+}
+function closeBook(){document.getElementById('modalBg').classList.remove('show');}
+function submitBook(e){
+  e.preventDefault();
+  const n=document.getElementById('bName').value.trim();
+  const s=document.getElementById('bSvc').value;
+  const d=document.getElementById('bDate').value;
+  const box=document.getElementById('doneMsg');
+  box.textContent='预约演示成功：'+n+' 已选择「'+s+'」（'+d+'）。上线前请将此处接入真实表单后端或客服二维码。';
+  box.style.display='block';
+}
+</script>
+</body>
+</html>
