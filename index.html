@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portfolio — Spreadsheets, Offline Web Apps &amp; Automation Tools</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-alt: #eef2f7;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #dbe3ee;
+      --accent: #0f766e;
+      --accent-dark: #115e59;
+      --accent-soft: #ccfbf1;
+      --gold-soft: #fef3c7;
+      --gold-ink: #92400e;
+      --shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent-dark); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container {
+      width: min(1180px, 92%);
+      margin: 0 auto;
+    }
+    /* Header */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 0;
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+    .brand span {
+      color: var(--accent);
+    }
+    .nav-links {
+      display: flex;
+      gap: 20px;
+      font-size: 0.92rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: var(--accent-dark); text-decoration: none; }
+    /* Hero */
+    .hero {
+      padding: 56px 0 40px;
+      background: linear-gradient(180deg, #ffffff 0%, var(--bg) 100%);
+      border-bottom: 1px solid var(--line);
+    }
+    .eyebrow {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+    .hero h1 {
+      font-size: clamp(1.9rem, 3.6vw, 2.75rem);
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      margin: 0 0 14px;
+      max-width: 820px;
+    }
+    .hero p {
+      color: var(--muted);
+      font-size: 1.06rem;
+      max-width: 720px;
+      margin: 0 0 24px;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 18px;
+      border-radius: 9px;
+      font-weight: 600;
+      font-size: 0.94rem;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-dark); text-decoration: none; }
+    .btn-secondary { background: var(--surface); color: var(--ink); border-color: var(--line); }
+    .btn-secondary:hover { background: var(--surface-alt); text-decoration: none; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .stat strong {
+      display: block;
+      font-size: 1.4rem;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .stat span {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    /* Honesty notice */
+    .notice {
+      background: var(--gold-soft);
+      color: var(--gold-ink);
+      border: 1px solid #fde68a;
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-size: 0.88rem;
+      margin-top: 20px;
+    }
+    /* Sections */
+    section { padding: 48px 0; }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+    .section-head h2 {
+      font-size: 1.6rem;
+      letter-spacing: -0.02em;
+      margin: 0 0 4px;
+    }
+    .section-head p {
+      color: var(--muted);
+      margin: 0;
+      font-size: 0.96rem;
+    }
+    /* Controls */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chip {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent-dark); }
+    .chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .search-box {
+      margin-left: auto;
+      padding: 8px 14px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      font-size: 0.9rem;
+      min-width: 220px;
+      background: var(--surface);
+      color: var(--ink);
+    }
+    .search-box:focus {
+      outline: 2px solid var(--accent-soft);
+      border-color: var(--accent);
+    }
+    /* Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow);
+      transition: transform 0.16s, border-color 0.16s;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: #99f6e4;
+    }
+    .card-media {
+      aspect-ratio: 4 / 3;
+      background: var(--surface-alt);
+      overflow: hidden;
+      cursor: zoom-in;
+      border-bottom: 1px solid var(--line);
+    }
+    .card-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .card-body {
+      padding: 16px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+    .card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .tag {
+      background: var(--surface-alt);
+      color: var(--muted);
+      padding: 3px 9px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .tag.bundle { background: #e0f2fe; color: #0369a1; }
+    .tag.webapp { background: #f3e8ff; color: #6b21a8; }
+    .tag.excel { background: #dcfce7; color: #166534; }
+    .tag.docs { background: #ffedd5; color: #9a3412; }
+    .price { color: var(--accent-dark); font-size: 0.88rem; }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 1.06rem;
+      line-height: 1.32;
+      letter-spacing: -0.01em;
+    }
+    .card p {
+      margin: 0 0 12px;
+      font-size: 0.89rem;
+      color: var(--muted);
+      flex: 1;
+    }
+    .card-foot {
+      font-size: 0.8rem;
+      color: var(--muted);
+      border-top: 1px dashed var(--line);
+      padding-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+    }
+    .card-foot button {
+      background: none;
+      border: none;
+      color: var(--accent-dark);
+      font-weight: 600;
+      font-size: 0.8rem;
+      cursor: pointer;
+      padding: 0;
+    }
+    .card-foot button:hover { text-decoration: underline; }
+    .empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 36px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px dashed var(--line);
+      border-radius: var(--radius);
+    }
+    /* Services */
+    .services-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 18px;
+    }
+    .svc {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+    }
+    .svc h3 { margin: 0 0 6px; font-size: 1.05rem; }
+    .svc .tiers {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--accent-dark);
+      margin-bottom: 10px;
+    }
+    .svc ul {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    .svc li { margin-bottom: 6px; }
+    /* Footer */
+    footer {
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+      padding: 34px 0;
+      margin-top: 24px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .foot-grid {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+    .foot-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.84);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-inner {
+      max-width: 980px;
+      width: 100%;
+      background: var(--surface);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+    }
+    .lightbox-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    .lightbox-head strong { font-size: 0.96rem; }
+    .lightbox-close {
+      background: var(--surface-alt);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 5px 12px;
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .lightbox img {
+      width: 100%;
+      max-height: 76vh;
+      object-fit: contain;
+      display: block;
+      background: #f1f5f9;
+    }
+    .lightbox-cap {
+      padding: 10px 16px 14px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    @media (max-width: 640px) {
+      .search-box { margin-left: 0; width: 100%; }
+      .hero { padding: 36px 0 28px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <div class="brand">Practical <span>Data &amp; Automation</span> Portfolio</div>
+      <nav class="nav-links">
+        <a href="#work">Samples (16)</a>
+        <a href="#services">Services</a>
+        <a href="#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="hero">
+      <div class="container">
+        <div class="eyebrow">Excel &middot; Google Sheets &middot; Python &middot; Offline Web Tools</div>
+        <h1>Clean spreadsheets, offline HTML tools &amp; practical automation built to save hours.</h1>
+        <p>Every item below is a real, working file—macro-free Excel workbooks tested with LibreOffice Calc, single-file offline HTML/CSS/JS apps with zero external CDNs, and editable client templates. Ready to adapt for your workflow.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#work">Browse 16 Live Samples</a>
+          <a class="btn btn-secondary" href="#services">View Fixed-Scope Services</a>
+        </div>
+        <div class="stats">
+          <div class="stat"><strong>13</strong><span>Standalone self-built tools</span></div>
+          <div class="stat"><strong>3</strong><span>Curated toolkit bundles</span></div>
+          <div class="stat"><strong>0 Macros</strong><span>Formula-safe .xlsx &amp; offline HTML</span></div>
+          <div class="stat"><strong>5</strong><span>Fixed-scope service packages</span></div>
+        </div>
+        <div class="notice">
+          <strong>Honesty note:</strong> All showcased items are self-built templates and offline demo tools created to demonstrate deliverable quality—not fabricated client projects or third-party reviews.
+        </div>
+      </div>
+    </div>
+
+    <section id="work">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Self-Built Templates, Apps &amp; Bundles</h2>
+            <p>Click any preview image to inspect full resolution. Use filters or search to find relevant samples.</p>
+          </div>
+          <div id="result-count" style="font-size:0.88rem;color:var(--muted);font-weight:600;"></div>
+        </div>
+
+        <div class="controls">
+          <div class="filter-group" role="tablist" aria-label="Filter portfolio items">
+            <button class="chip active" data-filter="all">All (16)</button>
+            <button class="chip" data-filter="bundle">Bundles (3)</button>
+            <button class="chip" data-filter="excel">Excel / Sheets (7)</button>
+            <button class="chip" data-filter="webapp">Offline Web Apps (5)</button>
+            <button class="chip" data-filter="docs">DOCX + HTML Pack (1)</button>
+          </div>
+          <input id="search" class="search-box" type="search" placeholder="Search tools (e.g. CRM, invoice, tax)..." aria-label="Search portfolio items" />
+        </div>
+
+        <div id="grid" class="grid"></div>
+      </div>
+    </section>
+
+    <section id="services" style="background:var(--surface-alt);border-top:1px solid var(--line);border-bottom:1px solid var(--line);">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Fixed-Scope Service Packages</h2>
+            <p>Clear tiers, transparent deliverables, and source files included—no lock-in. Aligned with Upwork Project Catalog drafts.</p>
+          </div>
+        </div>
+        <div class="services-grid">
+          <div class="svc">
+            <h3>Excel &amp; Google Sheets Cleanup</h3>
+            <div class="tiers">Starter $25 &middot; Standard $60 &middot; Advanced $120</div>
+            <ul>
+              <li>Deduplicate, trim spaces &amp; standardize dates/currencies</li>
+              <li>Fix broken formulas, lookups &amp; categories</li>
+              <li>1,000 to 30,000 rows with a concise change log</li>
+              <li>Delivery: 1&ndash;3 days (original file never overwritten)</li>
+            </ul>
+          </div>
+          <div class="svc">
+            <h3>Python File &amp; Data Automation</h3>
+            <div class="tiers">Starter $40 &middot; Standard $90 &middot; Advanced $180</div>
+            <ul>
+              <li>Merge/split Excel &amp; CSV, batch rename or convert files</li>
+              <li>Extract structured text/tables from PDFs</li>
+              <li>Clean commented code, README &amp; sample test run</li>
+              <li>Delivery: 2&ndash;5 days with logging &amp; config options</li>
+            </ul>
+          </div>
+          <div class="svc">
+            <h3>Excel / Google Sheets Dashboards</h3>
+            <div class="tiers">Starter $40 &middot; Standard $90 &middot; Advanced $160</div>
+            <ul>
+              <li>Sales, inventory, expense &amp; profit KPI dashboards</li>
+              <li>Dynamic pivot/summary tables, filters &amp; charts</li>
+              <li>Refresh guide included for recurring monthly use</li>
+              <li>Delivery: 2&ndash;5 days (1&ndash;3 source tables)</li>
+            </ul>
+          </div>
+          <div class="svc">
+            <h3>PDF to Excel / CSV Extraction</h3>
+            <div class="tiers">Starter $25 &middot; Standard $55 &middot; Advanced $110</div>
+            <ul>
+              <li>Text or clean scanned PDFs converted to clean .xlsx / .csv</li>
+              <li>Merged multi-page tables, standardized dates &amp; numbers</li>
+              <li>Row counts &amp; totals QA-checked; illegible text flagged</li>
+              <li>Delivery: 1&ndash;4 days (optional reusable Python script)</li>
+            </ul>
+          </div>
+          <div class="svc">
+            <h3>Responsive HTML/CSS/JS Landing Pages</h3>
+            <div class="tiers">Starter $60 &middot; Standard $130 &middot; Advanced $250</div>
+            <ul>
+              <li>Clean mobile-first page (4 to 10 sections)</li>
+              <li>FAQ accordions, pricing toggle &amp; mobile navigation</li>
+              <li>Full source files + desktop/mobile screenshots</li>
+              <li>Delivery: 2&ndash;6 days, zero heavy frameworks required</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="contact">
+    <div class="container foot-grid">
+      <div>
+        <strong style="color:var(--ink);display:block;margin-bottom:4px;">Let&rsquo;s simplify your spreadsheet or workflow</strong>
+        <span>Static, dependency-free showcase &mdash; updated 2026-12-24 (JST).</span>
+      </div>
+      <div class="foot-links">
+        <a href="https://github.com/lynnxiangfunny-spec" target="_blank" rel="noopener">GitHub (@lynnxiangfunny-spec)</a>
+        <a href="https://www.freelancer.com/u/Lynnxiang9282" target="_blank" rel="noopener">Freelancer (@Lynnxiang9282)</a>
+        <a href="extensions/index.html">Free Edge Extensions</a> &nbsp;&middot;&nbsp; <a href="privacy-policy.html">Privacy Policy</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Image preview">
+    <div class="lightbox-inner">
+      <div class="lightbox-head">
+        <strong id="lb-title">Preview</strong>
+        <button id="lb-close" class="lightbox-close" type="button">Close (Esc)</button>
+      </div>
+      <img id="lb-img" src="" alt="" />
+      <div id="lb-cap" class="lightbox-cap"></div>
+    </div>
+  </div>
+
+  <script>
+    const ITEMS = [
+      {
+        id: "b12",
+        cat: "bundle",
+        label: "12-in-1 Bundle",
+        title: "Complete 12-in-1 Freelance & Small Business Toolkit (2027)",
+        price: "$49 std / $39 launch",
+        img: "assets/bundle-01-12.png",
+        desc: "Flagship master suite combining standalone tools #01–#12 with an offline interactive launcher HTML hub and master guide ($139 standalone value).",
+        format: "29 files · ZIP (419 KB)"
+      },
+      {
+        id: "b07",
+        cat: "bundle",
+        label: "7-in-1 Bundle",
+        title: "Ultimate Freelance & Small Business Toolkit (#01–#07)",
+        price: "$29 USD",
+        img: "assets/bundle-01-07.png",
+        desc: "Core operations pack bundling inventory, budgeting, ecommerce profit, offline invoicing, tax tracking, subscriptions, and rate calculation ($71 standalone value).",
+        format: "7 tool ZIPs + guide"
+      },
+      {
+        id: "b05",
+        cat: "bundle",
+        label: "5-in-1 Bundle",
+        title: "Starter Small Business & Freelance Toolkit (#01–#05)",
+        price: "$29 std / $19 launch",
+        img: "assets/bundle-01-05.png",
+        desc: "Compact starter pack covering stock tracking, personal/household budget, online store orders, offline invoices, and freelance income & tax logs.",
+        format: "11 files · ZIP (198 KB)"
+      },
+      {
+        id: "p01",
+        cat: "excel",
+        label: "Excel · #01",
+        title: "Small Business Inventory & Profit Tracker",
+        price: "$9 USD",
+        img: "assets/p01-inventory.png",
+        desc: "Track products, purchases, sales, stock on hand, reorder alerts, COGS, and monthly gross profit automatically without writing formulas.",
+        format: ".xlsx (macro-free)"
+      },
+      {
+        id: "p02",
+        cat: "excel",
+        label: "Excel · #02",
+        title: "Personal & Household Budget Planner",
+        price: "$7 USD",
+        img: "assets/p02-budget.png",
+        desc: "Single-sheet income and expense log with monthly category budgets, variance alerts, annual summaries, and clear charts.",
+        format: ".xlsx (macro-free)"
+      },
+      {
+        id: "p03",
+        cat: "excel",
+        label: "Excel · #03",
+        title: "Online Store Orders & Profit Tracker",
+        price: "$12 USD",
+        img: "assets/p03-ecommerce.png",
+        desc: "Track SKU costs, orders, shipping, platform fees, and returns across Shopify, Etsy, Amazon, or eBay with a monthly profit dashboard.",
+        format: ".xlsx (macro-free)"
+      },
+      {
+        id: "p04",
+        cat: "webapp",
+        label: "Offline Web App · #04",
+        title: "Offline Invoice, Quote & Receipt Generator",
+        price: "$15 std / $12 launch",
+        img: "assets/p04-invoice.png",
+        desc: "Single-file HTML app that runs 100% offline in any browser to create clean Invoices, Quotes, and Receipts with instant Print-to-PDF.",
+        format: "Single-file HTML"
+      },
+      {
+        id: "p05",
+        cat: "excel",
+        label: "Excel · #05",
+        title: "2027 Freelance Income, Expense & Tax Tracker",
+        price: "$12 USD",
+        img: "assets/p05-freelance-tax.png",
+        desc: "Log client income, deductible business expenses, and quarterly estimated tax reserves with automatic summaries.",
+        format: ".xlsx (macro-free)"
+      },
+      {
+        id: "p06",
+        cat: "excel",
+        label: "Excel · #06",
+        title: "Subscription Cost Tracker",
+        price: "$7 USD",
+        img: "assets/p06-subscriptions.png",
+        desc: "List recurring monthly and annual subscriptions once to visualize renewal totals, annual spend, and potential savings.",
+        format: ".xlsx (macro-free)"
+      },
+      {
+        id: "p07",
+        cat: "webapp",
+        label: "Offline Web App · #07",
+        title: "Freelance Rate, Quote & Scope-Change Calculator",
+        price: "$12 USD",
+        img: "assets/p07-rate-quote.png",
+        desc: "Calculate sustainable hourly/project rates, buffer margins, and scope-change add-ons privately offline with zero CDNs.",
+        format: "Single-file HTML"
+      },
+      {
+        id: "p08",
+        cat: "excel",
+        label: "Excel · #08",
+        title: "Ecommerce Pricing, Margin & Break-Even Calculator (2027)",
+        price: "$9 std / $7 launch",
+        img: "assets/p08-pricing-breakeven.png",
+        desc: "Model unit costs, ad spend, fees, shipping, discounts, and break-even order volume before launching a product.",
+        format: ".xlsx · Excel / Sheets / Calc"
+      },
+      {
+        id: "p09",
+        cat: "docs",
+        label: "DOCX + HTML · #09",
+        title: "Freelance Client Proposal, SOW & Onboarding Pack (2027)",
+        price: "$15 std / $12 launch",
+        img: "assets/p09-onboarding-pack.png",
+        desc: "3 editable Word (.docx) templates, 3 matching PDF previews, and a standalone offline HTML onboarding & scope-change tracker.",
+        format: "DOCX + PDF + HTML"
+      },
+      {
+        id: "p10",
+        cat: "excel",
+        label: "Excel · #10",
+        title: "Client CRM & Sales Pipeline Tracker (2027)",
+        price: "$12 std / $9 launch",
+        img: "assets/p10-client-crm.png",
+        desc: "7 linked tabs with 2 native charts, 200 pre-wired lead rows, weighted pipeline value, overdue follow-up alerts, and monthly goals.",
+        format: ".xlsx · 7 tabs (macro-free)"
+      },
+      {
+        id: "p11",
+        cat: "webapp",
+        label: "Offline Web App · #11",
+        title: "Freelance Time Tracker & Client Timesheet Generator",
+        price: "$14 std / $11 launch",
+        img: "assets/p11-time-tracker.png",
+        desc: "Track billable hours privately in your browser and export clean client-ready timesheets with zero subscription fees.",
+        format: "Single-file HTML"
+      },
+      {
+        id: "p12",
+        cat: "webapp",
+        label: "Offline Web App · #12",
+        title: "PromptVault Studio — Local-First AI Prompt Library",
+        price: "$15 std / $12 launch",
+        img: "assets/p12-prompt-vault.png",
+        desc: "Organize, tag, search, and reuse AI prompts locally with JSON/Markdown export—no cloud account required.",
+        format: "Single-file HTML"
+      },
+      {
+        id: "p13",
+        cat: "webapp",
+        label: "Offline Web App · #13",
+        title: "ResumeCraft Local — ATS Resume & Cover Letter Studio",
+        price: "$15 std / $12 launch",
+        img: "assets/p13-resume-craft.png",
+        desc: "Build watermark-free single-column ATS resumes with 3 templates, a synced cover letter editor, and local keyword checker.",
+        format: "Single-file HTML"
+      },
+      {
+        id: "demo-ppt-redesign",
+        cat: "demo",
+        label: "Service Demo · PPTX",
+        title: "Executive PowerPoint Redesign — Before vs. After Deck",
+        price: "$45 / $110 / $220",
+        img: "assets/demo-ppt-redesign.png",
+        desc: "Real 4-slide 16:9 editable .pptx makeover transforming a cluttered wall-of-text slide into executive KPI cards, a native chart, and a 2027 roadmap.",
+        format: "Editable .pptx + PDF"
+      },
+      {
+        id: "demo-data-cleaning-audit",
+        cat: "demo",
+        label: "Service Demo · XLSX/CSV",
+        title: "CSV & Excel Contact Cleaning, Deduplication & Audit Report",
+        price: "$45 / $95 / $180",
+        img: "assets/demo-data-cleaning-audit.png",
+        desc: "Offline contact list cleanup delivering a CRM-ready workbook, formula-driven Audit Summary tab, flagged exclusions log, and formula-injection neutralization.",
+        format: "XLSX + UTF-8 CSV + Offline Tool"
+      },
+      {
+        id: "demo-kdp-cover",
+        cat: "demo",
+        label: "Service Demo · KDP Print",
+        title: "Amazon KDP Paperback Full-Wrap PDF & Kindle eBook Cover",
+        price: "$35 / $75 / $140",
+        img: "assets/demo-kdp-cover.png",
+        desc: "Storefront-grade nonfiction cover engineering with exact KDP spine-width math (0.002252 in/pp white paper), 0.125 in bleed, ISBN barcode safe zone proof, and 1600x2560 eBook edition.",
+        format: "300 DPI Print PDF + Proof + eBook JPG"
+      },
+      {
+        id: "demo-kdp-ebook-formatting",
+        cat: "demo",
+        label: "Service Demo · EPUB 3",
+        title: "Amazon KDP Reflowable EPUB 3 eBook & Series CTA Formatting",
+        price: "$40 / $85 / $160",
+        img: "assets/demo-kdp-ebook-formatting.png",
+        desc: "Validated reflowable EPUB 3 archive with uncompressed mimetype, clickable TOC & NCX fallback, embedded cover, drop caps, scene breaks, and clickable Next Book in Series backmatter.",
+        format: "Valid EPUB 3 + NCX + QA Check"
+      },
+      {
+        id: "demo-eoir-audit-pipeline",
+        cat: "demo",
+        label: "PoC Demo · Python + SQL",
+        title: "Public Court FOIA Feasibility & Wilson 95% CI Audit Pipeline",
+        price: "Fixed / Hourly",
+        img: "assets/demo-eoir-audit-pipeline.png",
+        desc: "Synthetic-schema proof-of-concept demonstrating Milestone 1 attorney-ID linkage diagnostics, deduplication of remands, reproducible SQLite/DuckDB SQL, and Wilson 95% CI grant-rate charts (zero real case data claimed).",
+        format: "Python + SQL + CSV + Report"
+      },
+      {
+        id: "demo-epub-ereader-spread",
+        cat: "demo",
+        label: "Live Archive · EPUB 3",
+        title: "Reflowable EPUB 3 3-Screen E-Reader Spread (11/11 Checks Passed)",
+        price: "$40 / $85 / $160",
+        img: "assets/demo-epub-ereader-spread.png",
+        desc: "Real validated 499 KB EPUB 3 sample showing clickable TOC navigation, drop caps, bidirectional endnotes, and Book 2 series call-to-action backmatter for multi-book KDP authors.",
+        format: "Valid EPUB 3 + NCX + Spread"
+      },
+      {
+        id: "demo-fillable-pdf-form",
+        cat: "demo",
+        label: "Service Demo · AcroForm PDF",
+        title: "Interactive Fillable PDF Intake Form (16 Verified Fields)",
+        price: "$35 / $75 / $150",
+        img: "assets/demo-fillable-pdf-form.png",
+        desc: "Standards-compliant PDF 1.7 AcroForm featuring text inputs, multiline brief boxes, checkboxes, dropdown menu, signature/date fields, Tab order, and zero recurring fees.",
+        format: "PDF 1.7 AcroForm + Preview"
+      },
+      {
+        id: "demo-word-formatting",
+        cat: "demo",
+        label: "Service Demo · DOCX",
+        title: "Executive Word Document Formatting — Before vs. After Report",
+        price: "$35 / $85 / $160",
+        img: "assets/demo-word-formatting.png",
+        desc: "Editable .docx makeover converting an inconsistent draft into a unified executive report with KPI callouts, styled tables, headers, and Page X of Y footers.",
+        format: "Editable .docx + PDF"
+      },
+      {
+        id: "demo-china-supplier-research",
+        cat: "demo",
+        label: "Service Demo · CN Sourcing",
+        title: "China Supplier Research & Factory Risk Audit Report",
+        price: "$49 / $119 / $249",
+        img: "assets/demo-china-supplier-research.png",
+        desc: "Buyer-side Mainland China supplier screening comparing 3 anonymized factories on entity type, CN registry status, FOB pricing, MOQ, lead time, and cert expiry.",
+        format: "Excel Matrix + PDF Report"
+      },
+      {
+        id: "demo-b2b-catalog",
+        cat: "demo",
+        label: "Service Demo · Catalog #14",
+        title: "B2B Product Catalog & Wholesale Line Sheet Design",
+        price: "$45 / $110 / $220",
+        img: "assets/demo-b2b-catalog.png",
+        desc: "Dual-export wholesale catalog sample with SKU spec matrix, compressed web PDF with bookmarks, and 3 mm bleed print-ready PDF (optional bilingual EN/CN).",
+        format: "Print PDF + Web PDF + PNG"
+      },
+      {
+        id: "demo-whatsapp-order-bot",
+        cat: "demo",
+        label: "Service Demo · Catalog #8",
+        title: "WhatsApp Order Bot Architecture & Automation Flow",
+        price: "$49 / $119 / $229",
+        img: "assets/demo-whatsapp-order-bot.png",
+        desc: "End-to-end automated ordering flow diagram connecting WhatsApp messages to structured order intake, confirmation replies, and sheet/CRM sync.",
+        format: "Architecture Diagram + Workflow"
+      },
+      {
+        id: "demo-wechat-launch-plan",
+        cat: "demo",
+        label: "Service Demo · WeChat Setup",
+        title: "WeChat Official Account Launch Blueprint (Overseas Entity)",
+        price: "Setup Milestone / Hourly",
+        img: "assets/demo-wechat-launch-plan.png",
+        desc: "Native Mandarin setup blueprint covering Service vs. Subscription account tiers, entity-owned verification checklist, 3-column menu, and 4-week bilingual funnel.",
+        format: "2-page US Letter PDF"
+      },
+      {
+        id: "demo-airtable-shopify-make",
+        cat: "demo",
+        label: "Service Demo · Catalog #16",
+        title: "Airtable + Shopify + Make.com Inventory & Social Sync Blueprint",
+        price: "$49 / $129 / $249",
+        img: "assets/demo-airtable-shopify-make.png",
+        desc: "Single-source-of-truth 22-field Airtable schema CSV, Make.com router/retry blueprint, and Shopify + social draft queue mapping spec (zero live passwords required).",
+        format: "Blueprint PDF + 22-Field CSV"
+      }
+    ];
+
+    const grid = document.getElementById("grid");
+    const countEl = document.getElementById("result-count");
+    const searchEl = document.getElementById("search");
+    const chips = Array.from(document.querySelectorAll(".chip"));
+    let activeFilter = "all";
+
+    function render() {
+      const q = searchEl.value.trim().toLowerCase();
+      const filtered = ITEMS.filter(it => {
+        const matchCat = activeFilter === "all" || it.cat === activeFilter;
+        const hay = (it.title + " " + it.desc + " " + it.label + " " + it.format).toLowerCase();
+        const matchQ = !q || hay.includes(q);
+        return matchCat && matchQ;
+      });
+      countEl.textContent = "Showing " + filtered.length + " of " + ITEMS.length;
+      if (!filtered.length) {
+        grid.innerHTML = '<div class="empty">No matching tools found. Try clearing your search or switching filters.</div>';
+        return;
+      }
+      grid.innerHTML = filtered.map(it => (
+        '<article class="card">' +
+          '<div class="card-media" data-id="' + it.id + '">' +
+            '<img src="' + it.img + '" alt="' + it.title.replace(/"/g, "&quot;") + '" loading="lazy" />' +
+          '</div>' +
+          '<div class="card-body">' +
+            '<div class="card-meta">' +
+              '<span class="tag ' + it.cat + '">' + it.label + '</span>' +
+              '<span class="price">' + it.price + '</span>' +
+            '</div>' +
+            '<h3>' + it.title + '</h3>' +
+            '<p>' + it.desc + '</p>' +
+            '<div class="card-foot">' +
+              '<span>' + it.format + '</span>' +
+              '<button type="button" data-zoom="' + it.id + '">Zoom preview &rarr;</button>' +
+            '</div>' +
+          '</div>' +
+        '</article>'
+      )).join("");
+    }
+
+    chips.forEach(btn => {
+      btn.addEventListener("click", () => {
+        chips.forEach(c => c.classList.remove("active"));
+        btn.classList.add("active");
+        activeFilter = btn.dataset.filter;
+        render();
+      });
+    });
+    searchEl.addEventListener("input", render);
+
+    const lb = document.getElementById("lightbox");
+    const lbImg = document.getElementById("lb-img");
+    const lbTitle = document.getElementById("lb-title");
+    const lbCap = document.getElementById("lb-cap");
+    function openLb(id) {
+      const it = ITEMS.find(x => x.id === id);
+      if (!it) return;
+      lbImg.src = it.img;
+      lbImg.alt = it.title;
+      lbTitle.textContent = it.title + " (" + it.price + ")";
+      lbCap.textContent = it.desc + " — Format: " + it.format;
+      lb.classList.add("open");
+    }
+    function closeLb() { lb.classList.remove("open"); }
+    grid.addEventListener("click", e => {
+      const t = e.target.closest("[data-id], [data-zoom]");
+      if (!t) return;
+      openLb(t.dataset.id || t.dataset.zoom);
+    });
+    document.getElementById("lb-close").addEventListener("click", closeLb);
+    lb.addEventListener("click", e => { if (e.target === lb) closeLb(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") closeLb(); });
+
+    render();
+  </script>
+</body>
+</html>
